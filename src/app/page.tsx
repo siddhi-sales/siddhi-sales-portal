@@ -120,8 +120,6 @@ export default function Home() {
 
         <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-700 p-7 text-white sm:p-12">
 
-          {/* Decorative Background */}
-
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10 bg-white/5"
@@ -134,17 +132,21 @@ export default function Home() {
 
           <div className="relative z-10">
 
-            {/* New Corporate Logo */}
+            {/* Transparent Siddhi Sales Logo */}
 
-            <div className="w-full overflow-hidden rounded-2xl border border-white/30 bg-white p-2 shadow-xl">
+            <div className="flex w-full items-center justify-center bg-transparent">
 
               <img
-                src="/siddhi-sales-brand.png"
-                alt="Siddhi Sales Procurement Portal"
-                className="block h-auto w-full object-contain"
+                src="/siddhi-sales-transparent.png"
+                alt="Siddhi Sales - House Of Stationery"
+                className="block h-auto w-full max-w-[460px] object-contain"
               />
 
             </div>
+
+            <p className="mt-3 text-center text-sm font-bold uppercase tracking-[0.25em] text-white">
+              Procurement Portal
+            </p>
 
             <div className="mt-10 sm:mt-16">
 
@@ -346,7 +348,7 @@ export default function Home() {
           <div className="mt-10 border-t border-slate-200 pt-5 text-center">
 
             <p className="text-xs font-semibold text-slate-600">
-              &copy; {new Date().getFullYear()} Siddhi Sales
+              &copy; Siddhi Sales
             </p>
 
             <p className="mt-2 text-xs text-slate-500">

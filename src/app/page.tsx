@@ -6,12 +6,15 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function Home() {
   const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
     setError("");
     setLoading(true);
@@ -41,7 +44,9 @@ export default function Home() {
           .single();
 
       if (profileError || !profile) {
-        await supabase.auth.signOut({ scope: "local" });
+        await supabase.auth.signOut({
+          scope: "local",
+        });
 
         setError(
           "Your user profile could not be found. Please contact Siddhi Sales administration."
@@ -50,7 +55,9 @@ export default function Home() {
       }
 
       if (profile.is_active !== true) {
-        await supabase.auth.signOut({ scope: "local" });
+        await supabase.auth.signOut({
+          scope: "local",
+        });
 
         setError(
           "Your account has been deactivated. Please contact the Siddhi Sales administrator."
@@ -71,7 +78,9 @@ export default function Home() {
       }
 
       if (profile.role === "regional_admin") {
-        await supabase.auth.signOut({ scope: "local" });
+        await supabase.auth.signOut({
+          scope: "local",
+        });
 
         setError(
           "Regional administrator dashboard is not configured yet."
@@ -79,14 +88,17 @@ export default function Home() {
         return;
       }
 
-      await supabase.auth.signOut({ scope: "local" });
+      await supabase.auth.signOut({
+        scope: "local",
+      });
 
       setError(
         "This account does not have permission to access the portal."
       );
-
     } catch {
-      await supabase.auth.signOut({ scope: "local" });
+      await supabase.auth.signOut({
+        scope: "local",
+      });
 
       setError(
         "Something went wrong. Please try again."
@@ -96,75 +108,144 @@ export default function Home() {
     }
   }
 
+  const inputStyle =
+    "w-full rounded-xl border border-slate-400 bg-white px-4 py-3.5 text-base font-medium text-slate-950 placeholder:text-slate-500 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
   return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-5">
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4 sm:p-8">
 
-      <div className="w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl md:grid md:grid-cols-2">
+      <div className="w-full max-w-6xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl md:grid md:grid-cols-2">
 
-        <section className="flex flex-col justify-between bg-slate-950 p-8 text-white sm:p-12">
+        {/* Corporate Branding Section */}
 
-          <div>
+        <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-700 p-7 text-white sm:p-12">
 
-            <div className="flex items-center gap-4">
+          {/* Decorative Background */}
 
-              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10 bg-white/5"
+          />
 
-                <img
-                  src="/siddhi-sales-logo.jpeg"
-                  alt="Siddhi Sales Logo"
-                  className="h-full w-full object-cover object-center"
-                />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-40 -left-40 h-[450px] w-[450px] rounded-full border border-white/10 bg-white/5"
+          />
 
-              </div>
+          <div className="relative z-10">
+
+            {/* New Corporate Logo */}
+
+            <div className="w-full overflow-hidden rounded-2xl border border-white/30 bg-white p-2 shadow-xl">
+
+              <img
+                src="/siddhi-sales-brand.png"
+                alt="Siddhi Sales Procurement Portal"
+                className="block h-auto w-full object-contain"
+              />
 
             </div>
 
-            <h1 className="mt-14 text-4xl font-bold leading-tight">
-              Smarter purchasing.
-              <br />
-              Better control.
-            </h1>
+            <div className="mt-10 sm:mt-16">
 
-            <p className="mt-6 font-medium leading-7 text-slate-200">
-              A centralized workspace for branch stationery orders,
-              budgets and procurement management.
-            </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-200">
+                Enterprise Procurement
+              </p>
+
+              <h1 className="mt-5 text-3xl font-bold leading-tight sm:text-4xl">
+                Smarter purchasing.
+                <br />
+                Better control.
+              </h1>
+
+              <p className="mt-6 text-base font-medium leading-7 text-blue-100">
+                A centralized workspace for branch
+                stationery orders, budgets and
+                procurement management.
+              </p>
+
+            </div>
+
+            {/* Portal Features */}
+
+            <div className="mt-10 space-y-4">
+
+              {[
+                "Centralized order management",
+                "Branch-wise budget monitoring",
+                "Role-based account access",
+              ].map((feature) => (
+
+                <div
+                  key={feature}
+                  className="flex items-center gap-3"
+                >
+
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10">
+
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="h-4 w-4"
+                    >
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
+
+                  </div>
+
+                  <span className="text-sm font-medium text-blue-50">
+                    {feature}
+                  </span>
+
+                </div>
+
+              ))}
+
+            </div>
 
           </div>
 
-          <p className="mt-10 border-t border-slate-700 pt-6 text-sm font-medium text-slate-300">
-            Secure business procurement workspace
-          </p>
+          <div className="relative z-10 mt-12 border-t border-white/20 pt-6">
+
+            <p className="text-sm font-medium text-blue-200">
+              Business Procurement Workspace
+            </p>
+
+            <p className="mt-2 text-xs text-blue-200">
+              Siddhi Sales | House Of Stationery
+            </p>
+
+          </div>
 
         </section>
 
-        <section className="bg-white p-8 sm:p-12">
+        {/* Login Section */}
+
+        <section className="bg-white p-7 sm:p-12">
 
           <div className="mb-10">
 
-            <h2 className="text-2xl font-extrabold tracking-wide text-slate-950">
-              SIDDHI SALES
+            <div className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-800">
+              Authorized Access
+            </div>
+
+            <h2 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-950">
+              Welcome back
             </h2>
 
-            <p className="mt-1 text-lg font-bold text-blue-700">
-              PROCUREMENT PORTAL
-            </p>
-
-            <p className="mt-2 text-sm font-medium text-slate-700">
-              Branch and administrator access
+            <p className="mt-3 text-sm font-medium leading-6 text-slate-600">
+              Sign in to your procurement account
+              to manage orders and branch activities.
             </p>
 
           </div>
 
-          <h1 className="text-3xl font-bold text-slate-950">
-            Welcome back
-          </h1>
-
-          <p className="mt-2 text-sm font-medium text-slate-700">
-            Sign in to manage your procurement activities.
-          </p>
-
-          <form onSubmit={handleLogin} className="mt-8 space-y-5">
+          <form
+            onSubmit={handleLogin}
+            className="space-y-6"
+          >
 
             <div>
 
@@ -179,7 +260,7 @@ export default function Home() {
                 id="branch-code"
                 type="text"
                 placeholder="Enter your branch code"
-                className="w-full rounded-lg border border-slate-400 bg-white px-4 py-3 text-base font-medium text-slate-950 placeholder:font-medium placeholder:text-slate-600 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className={inputStyle}
               />
 
             </div>
@@ -199,9 +280,11 @@ export default function Home() {
                 required
                 value={email}
                 autoComplete="email"
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) =>
+                  setEmail(e.target.value)
+                }
                 placeholder="name@company.com"
-                className="w-full rounded-lg border border-slate-400 bg-white px-4 py-3 text-base font-medium text-slate-950 placeholder:font-medium placeholder:text-slate-600 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className={inputStyle}
               />
 
             </div>
@@ -221,9 +304,11 @@ export default function Home() {
                 required
                 value={password}
                 autoComplete="current-password"
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) =>
+                  setPassword(e.target.value)
+                }
                 placeholder="Enter your password"
-                className="w-full rounded-lg border border-slate-400 bg-white px-4 py-3 text-base font-medium text-slate-950 placeholder:font-medium placeholder:text-slate-600 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className={inputStyle}
               />
 
             </div>
@@ -232,7 +317,7 @@ export default function Home() {
 
               <p
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800"
+                className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800"
               >
                 {error}
               </p>
@@ -242,20 +327,33 @@ export default function Home() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-blue-700 py-3.5 text-base font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-gradient-to-r from-blue-800 to-blue-600 py-4 text-base font-bold text-white shadow-lg transition hover:from-blue-900 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
 
           </form>
 
-          <p className="mt-8 text-center text-xs font-medium text-slate-600">
-            Authorized users only. Access is subject to account permissions.
-          </p>
+          <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4">
 
-          <p className="mt-10 border-t border-slate-200 pt-5 text-center text-xs font-semibold text-slate-600">
-            Procurement Portal | Version 1.0
-          </p>
+            <p className="text-center text-xs font-medium leading-5 text-slate-600">
+              Authorized users only. Access is
+              subject to account permissions.
+            </p>
+
+          </div>
+
+          <div className="mt-10 border-t border-slate-200 pt-5 text-center">
+
+            <p className="text-xs font-semibold text-slate-600">
+              &copy; {new Date().getFullYear()} Siddhi Sales
+            </p>
+
+            <p className="mt-2 text-xs text-slate-500">
+              Procurement Portal | Version 1.0
+            </p>
+
+          </div>
 
         </section>
 

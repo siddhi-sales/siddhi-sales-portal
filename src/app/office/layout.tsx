@@ -46,7 +46,6 @@ async function OfficeLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
-
   const supabase = await createClient();
 
   const {
@@ -104,26 +103,28 @@ async function OfficeLayoutContent({
 
       {/* Shared Office Navigation */}
 
-      <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
+      <nav className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950 shadow-lg">
 
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 md:px-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-10">
 
           <Link
             href="/office"
             className="flex items-center gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-950 text-lg font-bold text-white">
-              SS
-            </div>
+            <img
+              src="/siddhi-sales-icon.png"
+              alt="Siddhi Sales Logo"
+              className="h-14 w-14 shrink-0 object-contain"
+            />
 
             <div>
 
-              <p className="text-lg font-bold text-slate-950">
+              <p className="text-lg font-bold text-white">
                 Siddhi Sales
               </p>
 
-              <p className="text-xs font-medium text-slate-600">
+              <p className="text-xs font-medium text-slate-300">
                 Procurement Portal
               </p>
 
@@ -135,11 +136,11 @@ async function OfficeLayoutContent({
 
             <div className="hidden text-right sm:block">
 
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-white">
                 Purchase Manager
               </p>
 
-              <p className="text-xs font-medium text-slate-600">
+              <p className="text-xs font-medium text-slate-400">
                 Branch: {profile.branch_code}
               </p>
 

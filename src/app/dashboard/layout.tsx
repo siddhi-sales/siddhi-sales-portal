@@ -61,7 +61,7 @@ async function DashboardLayoutContent({
   return (
     <div className="min-h-screen bg-slate-100">
 
-      <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
+      <nav className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950 shadow-lg">
 
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
 
@@ -70,17 +70,19 @@ async function DashboardLayoutContent({
             className="flex items-center gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-950 text-lg font-bold text-white">
-              SS
-            </div>
+            <img
+              src="/siddhi-sales-icon.png"
+              alt="Siddhi Sales Logo"
+              className="h-14 w-14 shrink-0 object-contain"
+            />
 
             <div>
 
-              <p className="text-lg font-bold text-slate-950">
+              <p className="text-lg font-bold text-white">
                 Siddhi Sales
               </p>
 
-              <p className="text-xs font-medium text-slate-600">
+              <p className="text-xs font-medium text-slate-300">
                 Procurement Portal
               </p>
 
@@ -92,18 +94,18 @@ async function DashboardLayoutContent({
 
             <Link
               href="/dashboard"
-              className="text-sm font-semibold text-slate-700 hover:text-blue-700"
+              className="text-sm font-semibold text-slate-200 transition hover:text-blue-300"
             >
               Dashboard
             </Link>
 
             <div className="hidden text-right sm:block">
 
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-white">
                 {profile.full_name}
               </p>
 
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-400">
                 Owner Administrator
               </p>
 

@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,6 +63,13 @@ export default async function OwnerDashboard() {
       href: "/dashboard/users",
       action: "Manage Users",
     },
+    {
+      title: "State Management",
+      description:
+        "Assign state managers and manage order approval email addresses.",
+      href: "/dashboard/states",
+      action: "Manage States",
+    },
   ];
 
   const upcoming = [
@@ -74,7 +82,6 @@ export default async function OwnerDashboard() {
 
   return (
     <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-
       <div className="mx-auto max-w-7xl">
 
         <header className="rounded-xl bg-slate-950 p-7 text-white">
@@ -102,7 +109,6 @@ export default async function OwnerDashboard() {
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
 
             {sections.map((section) => (
-
               <Link
                 key={section.title}
                 href={section.href}
@@ -122,7 +128,6 @@ export default async function OwnerDashboard() {
                 </p>
 
               </Link>
-
             ))}
 
           </div>
@@ -138,7 +143,6 @@ export default async function OwnerDashboard() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
             {upcoming.map((item) => (
-
               <div
                 key={item.title}
                 className="rounded-xl border border-slate-200 bg-white p-6"
@@ -157,7 +161,6 @@ export default async function OwnerDashboard() {
                 </p>
 
               </div>
-
             ))}
 
           </div>
@@ -165,7 +168,6 @@ export default async function OwnerDashboard() {
         </section>
 
       </div>
-
     </main>
   );
 }

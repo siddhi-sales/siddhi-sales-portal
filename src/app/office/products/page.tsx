@@ -1,133 +1,123 @@
-import Link from "next/link";
-import { requireOfficeUser } from "@/lib/office-auth";
 
-export default async function OfficeProductsPage() {
+import Link from "next/link";
+import { Suspense } from "react";
+import { requireOfficeUser } from "@/lib/office-auth";
+import OfficeProductSearch from "./product-search";
+
+async function OfficeProductsContent() {
   const { supabase } = await requireOfficeUser();
 
   const { data: products, error } = await supabase
     .from("products")
-    .select(
-      "id, sku, product_name, category, brand_name, unit, unit_price"
-    )
+    .select(`
+      id,
+      sku,
+      product_name,
+      category,
+      brand_name,
+      unit,
+      unit_price,
+      base_price,
+      gst_rate,
+      gst_amount,
+      image_path
+    `)
     .eq("is_active", true)
-    .order("product_name", { ascending: true });
+    .order("product_name");
+
+  const imagePaths = [
+    ...new Set(
+      (products ?? [])
+        .map((product) => product.image_path)
+        .filter((path): path is string => Boolean(path))
+    ),
+  ];
+
+  const imageUrls = new Map<string, string>();
+
+  if (imagePaths.length > 0) {
+    const { data: signedImages, error: imageError } =
+      await supabase.storage
+        .from("product-images")
+        .createSignedUrls(imagePaths, 3600);
+
+    if (imageError) {
+      console.error(
+        "Product photograph loading failed:",
+        imageError.message
+      );
+    }
+
+    for (const image of signedImages ?? []) {
+      if (image.path && image.signedUrl) {
+        imageUrls.set(image.path, image.signedUrl);
+      }
+    }
+  }
+
+  const catalogue = (products ?? []).map((product) => ({
+    ...product,
+    image_url: product.image_path
+      ? imageUrls.get(product.image_path) ?? null
+      : null,
+  }));
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-      <div className="mx-auto max-w-6xl">
+    <main className="mx-auto w-full max-w-[1800px] px-4 py-8 lg:px-8">
+
+      <div className="mb-8">
 
         <Link
           href="/office"
-          className="inline-block mb-6 font-semibold text-blue-700 hover:underline"
+          className="mb-5 inline-flex items-center rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-700 hover:bg-slate-100"
         >
-          &larr; Back to Office Dashboard
+          &larr; Back to Dashboard
         </Link>
 
-        <header className="rounded-xl bg-slate-950 p-6 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
 
-          <p className="text-sm text-slate-300">
-            Siddhi Sales
-          </p>
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">
+              Product Catalogue
+            </h1>
 
-          <h1 className="mt-2 text-3xl font-bold">
-            Product Catalogue
-          </h1>
-
-          <p className="mt-2 text-slate-300">
-            Browse available stationery products and prices.
-          </p>
-
-        </header>
-
-        <section className="mt-8 rounded-xl border border-slate-200 bg-white p-6">
-
-          <h2 className="mb-5 text-xl font-bold text-slate-900">
-            Available Products
-          </h2>
-
-          {error ? (
-
-            <p className="rounded-lg bg-red-50 p-4 text-red-700">
-              Unable to load products. Please contact Siddhi Sales administration.
+            <p className="mt-2 text-base text-slate-600">
+              Browse available products, photographs and prices.
             </p>
+          </div>
 
-          ) : !products || products.length === 0 ? (
+          <Link
+            href="/office/orders"
+            className="rounded-xl bg-blue-600 px-6 py-4 text-base font-semibold text-white hover:bg-blue-700"
+          >
+            Place an Order &rarr;
+          </Link>
 
-            <p className="rounded-lg bg-slate-50 p-6 text-center text-slate-600">
-              No products are currently available.
-            </p>
-
-          ) : (
-
-            <div className="overflow-x-auto">
-
-              <table className="w-full text-left text-sm">
-
-                <thead className="bg-slate-950 text-white">
-
-                  <tr>
-                    <th className="p-4">SKU</th>
-                    <th className="p-4">Product Name</th>
-                    <th className="p-4">Brand Name</th>
-                    <th className="p-4">Category</th>
-                    <th className="p-4">Unit</th>
-                    <th className="p-4">Price (&#8377;)</th>
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {products.map((product) => (
-
-                    <tr
-                      key={product.id}
-                      className="border-b border-slate-200 text-slate-800 hover:bg-slate-50"
-                    >
-
-                      <td className="p-4">
-                        {product.sku}
-                      </td>
-
-                      <td className="p-4 font-semibold">
-                        {product.product_name}
-                      </td>
-
-                      <td className="p-4">
-                        {product.brand_name || "-"}
-                      </td>
-
-                      <td className="p-4">
-                        {product.category || "General"}
-                      </td>
-
-                      <td className="p-4">
-                        {product.unit}
-                      </td>
-
-                      <td className="p-4 font-semibold">
-                        &#8377;{Number(product.unit_price).toFixed(2)}
-                      </td>
-
-                    </tr>
-
-                  ))}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          )}
-
-          <p className="mt-5 text-sm text-slate-500">
-            Product prices are managed by Siddhi Sales administration.
-          </p>
-
-        </section>
-
+        </div>
       </div>
+
+      {error ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
+          Unable to load products. Please refresh the page.
+        </div>
+      ) : (
+        <OfficeProductSearch products={catalogue} />
+      )}
+
     </main>
+  );
+}
+
+export default function OfficeProductsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-10 text-center text-slate-600">
+          Loading product catalogue...
+        </div>
+      }
+    >
+      <OfficeProductsContent />
+    </Suspense>
   );
 }

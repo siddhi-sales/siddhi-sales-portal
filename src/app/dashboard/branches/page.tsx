@@ -8,24 +8,42 @@ export default async function BranchesPage() {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/");
+  if (authError || !user) redirect("/");
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, is_active")
     .eq("id", user.id)
     .single();
 
-  if (profile?.role !== "owner") redirect("/");
+  if (
+    profile?.role !== "owner" ||
+    profile.is_active !== true
+  ) {
+    redirect("/");
+  }
 
   const { data: branches, error } = await supabase
     .from("locations")
     .select(
-      "id, branch_code, branch_name, address, monthly_budget, active"
+      "id, branch_code, branch_name, region_id, address, monthly_budget, active"
     )
     .order("branch_name", { ascending: true });
+
+  const { data: states, error: statesError } =
+    await supabase
+      .from("regions")
+      .select("id, region_code, region_name");
+
+  const stateMap = new Map(
+    (states || []).map((state) => [
+      state.id,
+      state.region_name,
+    ])
+  );
 
   const totalBranches = branches?.length || 0;
 
@@ -59,7 +77,7 @@ export default async function BranchesPage() {
           href="/dashboard"
           className="font-semibold text-blue-700 hover:underline"
         >
-          ← Back to Dashboard
+          &larr; Back to Dashboard
         </Link>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
@@ -70,7 +88,7 @@ export default async function BranchesPage() {
             </h1>
 
             <p className="mt-2 text-slate-600">
-              Manage office details, budgets and branch status.
+              Manage office details, states, budgets and branch status.
             </p>
           </div>
 
@@ -125,7 +143,13 @@ export default async function BranchesPage() {
 
         {error && (
           <div className="mt-6 rounded-lg bg-red-100 p-4 text-red-700">
-            {error.message}
+            Unable to load branch information.
+          </div>
+        )}
+
+        {statesError && (
+          <div className="mt-6 rounded-lg bg-red-100 p-4 text-red-700">
+            Unable to load state information.
           </div>
         )}
 
@@ -140,6 +164,7 @@ export default async function BranchesPage() {
                 <tr>
                   <th className="px-5 py-4">Branch Code</th>
                   <th className="px-5 py-4">Office Name</th>
+                  <th className="px-5 py-4">State</th>
                   <th className="px-5 py-4">Address</th>
                   <th className="px-5 py-4">Monthly Budget</th>
                   <th className="px-5 py-4">Status</th>
@@ -166,7 +191,26 @@ export default async function BranchesPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      {branch.address || "—"}
+
+                      {statesError ? (
+                        <span className="text-slate-500">
+                          Unavailable
+                        </span>
+                      ) : branch.region_id &&
+                        stateMap.has(branch.region_id) ? (
+                        <span className="whitespace-nowrap rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                          {stateMap.get(branch.region_id)}
+                        </span>
+                      ) : (
+                        <span className="whitespace-nowrap rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                          Not Assigned
+                        </span>
+                      )}
+
+                    </td>
+
+                    <td className="px-5 py-4">
+                      {branch.address || "-"}
                     </td>
 
                     <td className="px-5 py-4 font-semibold">
@@ -193,7 +237,7 @@ export default async function BranchesPage() {
 
                       <Link
                         href={`/dashboard/branches/${branch.id}/edit`}
-                        className="inline-block rounded-lg bg-blue-100 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-200"
+                        className="inline-block whitespace-nowrap rounded-lg bg-blue-100 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-200"
                       >
                         Edit Branch
                       </Link>
@@ -207,7 +251,7 @@ export default async function BranchesPage() {
                 {!branches?.length && !error && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="px-5 py-10 text-center text-slate-500"
                     >
                       No branches found.

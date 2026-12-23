@@ -1,35 +1,14 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireOfficeUser } from "@/lib/office-auth";
+import { getApprovalStatusDetails } from "@/lib/order-approval-status";
 
-function getStatusStyle(status: string) {
-  switch (status) {
-    case "submitted":
-      return "bg-blue-100 text-blue-800";
-    case "pending_approval":
-      return "bg-orange-100 text-orange-800";
-    case "approved":
-      return "bg-green-100 text-green-800";
-    case "processing":
-      return "bg-yellow-100 text-yellow-800";
-    case "dispatched":
-      return "bg-purple-100 text-purple-800";
-    case "delivered":
-      return "bg-emerald-100 text-emerald-800";
-    case "rejected":
-      return "bg-red-100 text-red-800";
-    case "cancelled":
-      return "bg-slate-200 text-slate-700";
-    default:
-      return "bg-slate-100 text-slate-800";
-  }
-}
-
-function formatStatus(status: string) {
-  return status
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
+type ApprovalRecord = {
+  order_id: string;
+  approval_status: string;
+  decided_at: string | null;
+};
 
 export default function OrderHistoryPage() {
   return (
@@ -50,9 +29,41 @@ async function OrderHistoryContent() {
 
   const { data: orders, error } = await supabase
     .from("orders")
-    .select("id, order_number, order_status, total_amount, submitted_at")
+    .select("id, order_number, total_amount, submitted_at")
     .eq("location_id", branch.id)
     .order("submitted_at", { ascending: false });
+
+  const orderIds = (orders || []).map(
+    (order) => order.id
+  );
+
+  const approvalMap = new Map<string, string>();
+
+  let approvalLoadFailed = false;
+
+  if (orderIds.length > 0) {
+    const {
+      data: approvals,
+      error: approvalError,
+    } = await supabase.rpc(
+      "get_order_approval_statuses",
+      {
+        p_order_ids: orderIds,
+      }
+    );
+
+    if (approvalError) {
+      approvalLoadFailed = true;
+    } else {
+      for (const approval of
+        (approvals || []) as ApprovalRecord[]) {
+        approvalMap.set(
+          approval.order_id,
+          approval.approval_status
+        );
+      }
+    }
+  }
 
   return (
     <main className="min-h-screen bg-slate-100 p-6 md:p-10">
@@ -88,9 +99,17 @@ async function OrderHistoryContent() {
           </h2>
 
           <p className="mb-6 mt-2 text-sm text-slate-600">
-            View your previous orders or repeat an existing
+            View your previous orders, state manager
+            approval decisions or repeat an existing
             order using current product prices.
           </p>
+
+          {approvalLoadFailed && (
+            <p className="mb-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+              Approval statuses are temporarily unavailable.
+              Please refresh the page.
+            </p>
+          )}
 
           {error ? (
 
@@ -117,7 +136,7 @@ async function OrderHistoryContent() {
                     <th className="p-4">Order Number</th>
                     <th className="p-4">Date</th>
                     <th className="p-4">Amount</th>
-                    <th className="p-4">Status</th>
+                    <th className="p-4">Approval Status</th>
                     <th className="p-4">Details</th>
                     <th className="p-4">Repeat Order</th>
                   </tr>
@@ -126,69 +145,76 @@ async function OrderHistoryContent() {
 
                 <tbody>
 
-                  {orders.map((order) => (
+                  {orders.map((order) => {
 
-                    <tr
-                      key={order.id}
-                      className="border-b border-slate-200 text-slate-800 hover:bg-slate-50"
-                    >
+                    const status = getApprovalStatusDetails(
+                      approvalMap.get(order.id)
+                    );
 
-                      <td className="p-4 font-semibold">
-                        {order.order_number}
-                      </td>
+                    return (
 
-                      <td className="p-4 whitespace-nowrap">
-                        {new Date(
-                          order.submitted_at
-                        ).toLocaleDateString("en-IN", {
-                          timeZone: "Asia/Kolkata",
-                        })}
-                      </td>
+                      <tr
+                        key={order.id}
+                        className="border-b border-slate-200 text-slate-800 hover:bg-slate-50"
+                      >
 
-                      <td className="p-4 font-semibold whitespace-nowrap">
-                        &#8377;{Number(
-                          order.total_amount
-                        ).toLocaleString("en-IN", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </td>
+                        <td className="p-4 font-semibold">
+                          {order.order_number}
+                        </td>
 
-                      <td className="p-4">
+                        <td className="p-4 whitespace-nowrap">
+                          {new Date(
+                            order.submitted_at
+                          ).toLocaleDateString("en-IN", {
+                            timeZone: "Asia/Kolkata",
+                          })}
+                        </td>
 
-                        <span
-                          className={`inline-block rounded-full px-3 py-1 font-semibold ${getStatusStyle(order.order_status)}`}
-                        >
-                          {formatStatus(order.order_status)}
-                        </span>
+                        <td className="p-4 font-semibold whitespace-nowrap">
+                          &#8377;{Number(
+                            order.total_amount
+                          ).toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </td>
 
-                      </td>
+                        <td className="p-4">
 
-                      <td className="p-4">
+                          <span
+                            className={`inline-block whitespace-nowrap rounded-full px-3 py-1 font-semibold ${status.style}`}
+                          >
+                            {status.label}
+                          </span>
 
-                        <Link
-                          href={`/office/history/${order.id}`}
-                          className="whitespace-nowrap font-semibold text-blue-700 hover:underline"
-                        >
-                          View Details &rarr;
-                        </Link>
+                        </td>
 
-                      </td>
+                        <td className="p-4">
 
-                      <td className="p-4">
+                          <Link
+                            href={`/office/history/${order.id}`}
+                            className="whitespace-nowrap font-semibold text-blue-700 hover:underline"
+                          >
+                            View Details &rarr;
+                          </Link>
 
-                        <Link
-                          href={`/office/orders?repeat=${order.id}`}
-                          className="inline-block whitespace-nowrap rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800"
-                        >
-                          Repeat Order
-                        </Link>
+                        </td>
 
-                      </td>
+                        <td className="p-4">
 
-                    </tr>
+                          <Link
+                            href={`/office/orders?repeat=${order.id}`}
+                            className="inline-block whitespace-nowrap rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800"
+                          >
+                            Repeat Order
+                          </Link>
 
-                  ))}
+                        </td>
+
+                      </tr>
+
+                    );
+                  })}
 
                 </tbody>
 

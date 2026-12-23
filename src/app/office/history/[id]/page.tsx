@@ -1,10 +1,18 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireOfficeUser } from "@/lib/office-auth";
+import { getApprovalStatusDetails } from "@/lib/order-approval-status";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+};
+
+type ApprovalRecord = {
+  order_id: string;
+  approval_status: string;
+  decided_at: string | null;
 };
 
 export default function OrderDetailsPage({
@@ -41,7 +49,7 @@ async function OrderDetailsContent({
   const { data: order, error: orderError } = await supabase
     .from("orders")
     .select(
-      "id, order_number, order_status, total_amount, remarks, submitted_at"
+      "id, order_number, total_amount, remarks, submitted_at"
     )
     .eq("id", id)
     .eq("location_id", branch.id)
@@ -70,6 +78,26 @@ async function OrderDetailsContent({
       </main>
     );
   }
+
+  const {
+    data: approvalData,
+    error: approvalError,
+  } = await supabase.rpc(
+    "get_order_approval_statuses",
+    {
+      p_order_ids: [order.id],
+    }
+  );
+
+  const approval = approvalError
+    ? undefined
+    : ((approvalData || []) as ApprovalRecord[]).find(
+        (record) => record.order_id === order.id
+      );
+
+  const status = getApprovalStatusDetails(
+    approval?.approval_status
+  );
 
   const { data: items, error: itemsError } = await supabase
     .from("order_items")
@@ -155,14 +183,45 @@ async function OrderDetailsContent({
           <div>
 
             <p className="text-sm text-slate-500">
-              Order Status
+              Approval Status
             </p>
 
-            <p className="mt-1 font-semibold capitalize text-blue-800">
-              {order.order_status.replaceAll("_", " ")}
-            </p>
+            <span
+              className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold ${status.style}`}
+            >
+              {status.label}
+            </span>
 
           </div>
+
+          {approval?.decided_at && (
+
+            <div>
+
+              <p className="text-sm text-slate-500">
+                Decision Date and Time
+              </p>
+
+              <p className="mt-1 font-semibold text-slate-900">
+                {new Date(
+                  approval.decided_at
+                ).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                })}
+              </p>
+
+            </div>
+
+          )}
+
+          {approvalError && (
+
+            <p className="text-sm text-amber-700 md:col-span-3">
+              Unable to retrieve the approval decision.
+              Please refresh the page.
+            </p>
+
+          )}
 
         </section>
 

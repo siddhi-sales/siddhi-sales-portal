@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getApprovalConfig } from "@/lib/approval/config";
 import { createApprovalToken } from "@/lib/approval/token";
 import { sendApprovalEmail } from "@/lib/approval/send-approval-email";
 
@@ -14,22 +15,26 @@ const UUID_PATTERN =
 
 export async function POST(request: Request) {
   try {
-    if (
-      process.env.ORDER_APPROVAL_DEMO_MODE !== "true" ||
-      !process.env.EMAIL_TEST_RECIPIENT?.trim()
-    ) {
+
+    let config: ReturnType<typeof getApprovalConfig>;
+
+    try {
+      config = getApprovalConfig();
+    } catch {
+      console.error(
+        "Approval service configuration is invalid."
+      );
+
       return NextResponse.json(
-        { error: "Approval demo is not configured." },
+        {
+          error: "Approval service is not configured."
+        },
         { status: 503 }
       );
     }
 
-    const appUrl = process.env.APP_URL;
-
     if (
-      !appUrl ||
-      request.headers.get("origin") !==
-        new URL(appUrl).origin
+      request.headers.get("origin") !== config.appUrl
     ) {
       return NextResponse.json(
         { error: "Invalid request origin." },
@@ -68,9 +73,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
 
-    if (!body || typeof body !== "object") {
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
       return NextResponse.json(
         { error: "Invalid order request." },
         { status: 400 }
@@ -123,7 +132,9 @@ export async function POST(request: Request) {
         );
       }
 
-      productIds.add(item.product_id.toLowerCase());
+      productIds.add(
+        item.product_id.toLowerCase()
+      );
     }
 
     const cleanItems = items.map((item) => ({
@@ -202,6 +213,10 @@ export async function POST(request: Request) {
     });
 
   } catch {
+    console.error(
+      "Unexpected order submission failure."
+    );
+
     return NextResponse.json(
       { error: "Unable to process order." },
       { status: 500 }
